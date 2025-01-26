@@ -5,6 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.InGameOverlayRenderer;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,11 +24,11 @@ public class InGameOverlayRendererMixin {
     private static boolean transparent;
 
     @Inject(method = "renderFireOverlay", cancellable = true, at = @At("HEAD"))
-    private static void renderFireOverlay(MinecraftClient minecraftClient, MatrixStack matrixStack, CallbackInfo ci) {
+    private static void renderFireOverlay(MatrixStack matrices, VertexConsumerProvider vertexConsumers, CallbackInfo ci) {
         transparent = false;
-        ClientPlayerEntity player = minecraftClient.player;
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
         if (player != null) {
-            if (minecraftClient.options.hudHidden || player.isCreative()) ci.cancel();
+            if (MinecraftClient.getInstance().options.hudHidden || player.isCreative()) ci.cancel();
             else if (player.hasStatusEffect(FIRE_RESISTANCE)) {
                 int duration = player.getStatusEffect(FIRE_RESISTANCE).getDuration();
                 if (!ModConfig.partialHide.equals(ModConfig.PartialHide.NONE) && (duration <= 200 || player.isHolding(item -> item.isIn(CLEARS_EFFECTS)))) {

@@ -20,6 +20,7 @@ import net.minecraft.client.gui.tab.Tab;
 import net.minecraft.client.gui.tab.TabManager;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.*;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.screen.ScreenTexts;
 import net.minecraft.text.OrderedText;
@@ -48,6 +49,10 @@ import java.util.regex.Pattern;
  *  Single class config library - feel free to copy!
  *  Based on <a href="https://github.com/Minenash/TinyConfig">...</a>
  *  Credits to Minenash */
+
+// this file is absolute horror. please save me
+// updates are done by hand since god knows when (probably 1.20.6)
+// original: https://github.com/TeamMidnightDust/MidnightLib/blob/145188a0e4f0e9fd0fc05216c301ba2578db3848/common/src/main/java/eu/midnightdust/lib/config/MidnightConfig.java
 
 @SuppressWarnings("unchecked")
 public abstract class MidnightConfig {
@@ -249,9 +254,9 @@ public abstract class MidnightConfig {
                 prevTab = tabManager.getCurrentTab();
                 this.list.clear();
                 fillList();
-                list.setScrollAmount(0);
+                list.setScrollY(0);
             }
-            scrollProgress = list.getScrollAmount();
+            scrollProgress = list.getScrollY();
             for (EntryInfo info : entries) {
                 try {info.field.set(null, info.value);} catch (IllegalAccessException ignored) {}
             }
@@ -376,7 +381,7 @@ public abstract class MidnightConfig {
                         this.list.addButton(List.of(), name, info);
                     }
                 }
-                list.setScrollAmount(scrollProgress);
+                list.setScrollY(scrollProgress);
                 updateResetButtons();
             }
         }
@@ -404,7 +409,7 @@ public abstract class MidnightConfig {
             if (renderHeaderSeperator) super.drawHeaderAndFooterSeparators(context);
             else {
                 RenderSystem.enableBlend();
-                context.drawTexture(this.client.world == null ? Screen.FOOTER_SEPARATOR_TEXTURE : Screen.INWORLD_FOOTER_SEPARATOR_TEXTURE, this.getX(), this.getBottom(), 0.0F, 0.0F, this.getWidth(), 2, 32, 2);
+                context.drawTexture(RenderLayer::getGuiTextured, this.client.world == null ? Screen.FOOTER_SEPARATOR_TEXTURE : Screen.INWORLD_FOOTER_SEPARATOR_TEXTURE, this.getX(), this.getBottom(), 0.0F, 0.0F, this.getWidth(), 2, 32, 2);
                 RenderSystem.disableBlend();
             }
         }

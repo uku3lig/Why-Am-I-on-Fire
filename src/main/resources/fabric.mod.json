@@ -3,13 +3,14 @@
   "id": "whyamionfire",
   "version": "${version}",
 
-  "name": "Why Am I on Fire?",
+  "name": "Why Am I on Fire? (updated by uku)",
   "description": "Hides the obstructive fire overlay when it's not needed.",
   "authors": [
-    "Ellivers"
+    "Ellivers",
+    "uku"
   ],
   "contact": {
-    "sources": "https://github.com/Ellivers/Why-Am-I-on-Fire"
+    "sources": "https://github.com/uku3lig/Why-Am-I-on-Fire"
   },
 
   "license": "MIT",
@@ -28,7 +29,7 @@
     ]
   },
   "depends": {
-    "fabricloader": ">=0.15",
-    "minecraft": ">=1.21"
+    "fabricloader": ">=0.16",
+    "minecraft": ">=1.21.4"
   }
 }

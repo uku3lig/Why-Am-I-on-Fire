@@ -2,7 +2,6 @@
   "schemaVersion": 1,
   "id": "whyamionfire",
   "version": "${version}",
-
   "name": "Why Am I on Fire? (updated by uku)",
   "description": "Hides the obstructive fire overlay when it's not needed.",
   "authors": [
@@ -12,10 +11,8 @@
   "contact": {
     "sources": "https://github.com/uku3lig/Why-Am-I-on-Fire"
   },
-
   "license": "MIT",
   "icon": "icon.png",
-
   "environment": "client",
   "mixins": [
     "whyamionfire.mixins.json"
@@ -29,7 +26,7 @@
     ]
   },
   "depends": {
-    "fabricloader": ">=0.16",
-    "minecraft": ">=1.21.8"
+    "fabricloader": ">=0.17",
+    "minecraft": ">=1.21.10"
   }
 }

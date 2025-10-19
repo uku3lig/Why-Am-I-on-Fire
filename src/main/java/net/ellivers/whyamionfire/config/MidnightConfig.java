@@ -20,6 +20,7 @@ import net.minecraft.client.gui.tab.Tab;
 import net.minecraft.client.gui.tab.TabManager;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.*;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.screen.ScreenTexts;
 import net.minecraft.text.OrderedText;
@@ -44,10 +45,12 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-/** MidnightConfig v2.5.1 by TeamMidnightDust & Motschen
- *  Single class config library - feel free to copy!
- *  Based on <a href="https://github.com/Minenash/TinyConfig">...</a>
- *  Credits to Minenash */
+/**
+ * MidnightConfig v2.5.1 by TeamMidnightDust & Motschen
+ * Single class config library - feel free to copy!
+ * Based on <a href="https://github.com/Minenash/TinyConfig">...</a>
+ * Credits to Minenash
+ */
 
 // this file is absolute horror. please save me
 // updates are done by hand since god knows when (probably 1.20.6)
@@ -96,19 +99,25 @@ public abstract class MidnightConfig {
             if (field.isAnnotationPresent(Entry.class))
                 try {
                     info.defaultValue = field.get(null);
-                } catch (IllegalAccessException ignored) {}
+                } catch (IllegalAccessException ignored) {
+                }
         }
-        try { gson.fromJson(Files.newBufferedReader(path), config); }
-        catch (Exception e) { write(modid); }
+        try {
+            gson.fromJson(Files.newBufferedReader(path), config);
+        } catch (Exception e) {
+            write(modid);
+        }
 
         for (EntryInfo info : entries) {
             if (info.field.isAnnotationPresent(Entry.class))
                 try {
                     info.value = info.field.get(null);
                     info.tempValue = info.value.toString();
-                } catch (IllegalAccessException ignored) {}
+                } catch (IllegalAccessException ignored) {
+                }
         }
     }
+
     @Environment(EnvType.CLIENT)
     private static void initClient(String modid, Field field, EntryInfo info) {
         Class<?> type = field.getType();
@@ -120,9 +129,11 @@ public abstract class MidnightConfig {
         if (e != null) {
             if (!e.name().isEmpty()) info.name = Text.translatable(e.name());
             if (type == int.class) textField(info, Integer::parseInt, INTEGER_ONLY, (int) e.min(), (int) e.max(), true);
-            else if (type == float.class) textField(info, Float::parseFloat, DECIMAL_ONLY, (float) e.min(), (float) e.max(), false);
+            else if (type == float.class)
+                textField(info, Float::parseFloat, DECIMAL_ONLY, (float) e.min(), (float) e.max(), false);
             else if (type == double.class) textField(info, Double::parseDouble, DECIMAL_ONLY, e.min(), e.max(), false);
-            else if (type == String.class || type == List.class) textField(info, String::length, null, Math.min(e.min(), 0), Math.max(e.max(), 1), true);
+            else if (type == String.class || type == List.class)
+                textField(info, String::length, null, Math.min(e.min(), 0), Math.max(e.max(), 1), true);
             else if (type == boolean.class) {
                 Function<Object, Text> func = value -> Text.translatable((Boolean) value ? "gui.yes" : "gui.no").formatted((Boolean) value ? Formatting.GREEN : Formatting.RED);
                 info.widget = new AbstractMap.SimpleEntry<ButtonWidget.PressAction, Function<Object, Text>>(button -> {
@@ -141,12 +152,13 @@ public abstract class MidnightConfig {
         }
         entries.add(info);
     }
+
     public static Tooltip getTooltip(EntryInfo info) {
-        String key = info.id + ".midnightconfig."+info.field.getName()+".tooltip";
+        String key = info.id + ".midnightconfig." + info.field.getName() + ".tooltip";
         return Tooltip.of(info.error != null ? info.error : I18n.hasTranslation(key) ? Text.translatable(key) : Text.empty());
     }
 
-    private static void textField(EntryInfo info, Function<String,Number> f, Pattern pattern, double min, double max, boolean cast) {
+    private static void textField(EntryInfo info, Function<String, Number> f, Pattern pattern, double min, double max, boolean cast) {
         boolean isNumber = pattern != null;
         info.widget = (BiFunction<TextFieldWidget, ButtonWidget, Predicate<String>>) (t, b) -> s -> {
             s = s.trim();
@@ -156,21 +168,25 @@ public abstract class MidnightConfig {
             boolean inLimits = false;
             info.error = null;
             if (!(isNumber && s.isEmpty()) && !s.equals("-") && !s.equals(".")) {
-                try { value = f.apply(s); } catch(NumberFormatException e){ return false; }
+                try {
+                    value = f.apply(s);
+                } catch (NumberFormatException e) {
+                    return false;
+                }
                 inLimits = value.doubleValue() >= min && value.doubleValue() <= max;
-                info.error = inLimits? null : Text.literal(value.doubleValue() < min ?
-                        "§cMinimum " + (isNumber? "value" : "length") + (cast? " is " + (int)min : " is " + min) :
-                        "§cMaximum " + (isNumber? "value" : "length") + (cast? " is " + (int)max : " is " + max)).formatted(Formatting.RED);
+                info.error = inLimits ? null : Text.literal(value.doubleValue() < min ?
+                        "§cMinimum " + (isNumber ? "value" : "length") + (cast ? " is " + (int) min : " is " + min) :
+                        "§cMaximum " + (isNumber ? "value" : "length") + (cast ? " is " + (int) max : " is " + max)).formatted(Formatting.RED);
                 t.setTooltip(getTooltip(info));
             }
 
             info.tempValue = s;
-            t.setEditableColor(inLimits? 0xFFFFFFFF : 0xFFFF7777);
+            t.setEditableColor(inLimits ? 0xFFFFFFFF : 0xFFFF7777);
             info.inLimits = inLimits;
             b.active = entries.stream().allMatch(e -> e.inLimits);
 
             if (inLimits && info.field.getType() != List.class)
-                info.value = isNumber? value : s;
+                info.value = isNumber ? value : s;
             else if (inLimits) {
                 if (((List<String>) info.value).size() == info.index) ((List<String>) info.value).add("");
                 ((List<String>) info.value).set(info.index, Arrays.stream(info.tempValue.replace("[", "").replace("]", "").split(", ")).toList().getFirst());
@@ -181,14 +197,21 @@ public abstract class MidnightConfig {
                 if (!HEXADECIMAL_ONLY.matcher(s).matches()) return false;
                 try {
                     info.colorButton.setMessage(Text.literal("⬛").setStyle(Style.EMPTY.withColor(Color.decode(info.tempValue).getRGB())));
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
             }
             return true;
         };
     }
+
     public static MidnightConfig getClass(String modid) {
-        try { return configClass.get(modid).getDeclaredConstructor().newInstance(); } catch (Exception e) {throw new RuntimeException(e);}
+        try {
+            return configClass.get(modid).getDeclaredConstructor().newInstance();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
+
     public static void write(String modid) {
         getClass(modid).writeChanges(modid);
     }
@@ -202,10 +225,12 @@ public abstract class MidnightConfig {
             e.fillInStackTrace();
         }
     }
+
     @Environment(EnvType.CLIENT)
     public static Screen getScreen(Screen parent, String modid) {
         return new MidnightConfigScreen(parent, modid);
     }
+
     @Environment(EnvType.CLIENT)
     public static class MidnightConfigScreen extends Screen {
         protected MidnightConfigScreen(Screen parent, String modid) {
@@ -233,12 +258,15 @@ public abstract class MidnightConfig {
             tabNavigation.init();
             prevTab = tabManager.getCurrentTab();
         }
+
         public final String translationPrefix;
         public final Screen parent;
         public final String modid;
         public MidnightConfigListWidget list;
         public boolean reload = false;
-        public TabManager tabManager = new TabManager(a -> {}, a -> {});
+        public TabManager tabManager = new TabManager(a -> {
+        }, a -> {
+        });
         public Map<String, Tab> tabs = new HashMap<>();
         public Tab prevTab;
         public TabNavigationWidget tabNavigation;
@@ -257,10 +285,14 @@ public abstract class MidnightConfig {
             }
             scrollProgress = list.getScrollY();
             for (EntryInfo info : entries) {
-                try {info.field.set(null, info.value);} catch (IllegalAccessException ignored) {}
+                try {
+                    info.field.set(null, info.value);
+                } catch (IllegalAccessException ignored) {
+                }
             }
             updateResetButtons();
         }
+
         public void updateResetButtons() {
             if (this.list != null) {
                 for (ButtonEntry entry : this.list.children()) {
@@ -270,23 +302,30 @@ public abstract class MidnightConfig {
                 }
             }
         }
+
         public void loadValues() {
-            try { gson.fromJson(Files.newBufferedReader(path), configClass.get(modid)); }
-            catch (Exception e) { write(modid); }
+            try {
+                gson.fromJson(Files.newBufferedReader(path), configClass.get(modid));
+            } catch (Exception e) {
+                write(modid);
+            }
 
             for (EntryInfo info : entries) {
                 if (info.field.isAnnotationPresent(Entry.class))
                     try {
                         info.value = info.field.get(null);
                         info.tempValue = info.value.toString();
-                    } catch (IllegalAccessException ignored) {}
+                    } catch (IllegalAccessException ignored) {
+                    }
             }
         }
+
         @Override
-        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-            if (this.tabNavigation.trySwitchTabsWithKey(keyCode)) return true;
-            return super.keyPressed(keyCode, scanCode, modifiers);
+        public boolean keyPressed(KeyInput input) {
+            if (this.tabNavigation.keyPressed(input)) return true;
+            return super.keyPressed(input);
         }
+
         @Override
         public void init() {
             super.init();
@@ -303,7 +342,8 @@ public abstract class MidnightConfig {
                     if (info.id.equals(modid)) {
                         try {
                             info.field.set(null, info.value);
-                        } catch (IllegalAccessException ignored) {}
+                        } catch (IllegalAccessException ignored) {
+                        }
                     }
                 write(modid);
                 Objects.requireNonNull(client).setScreen(parent);
@@ -315,6 +355,7 @@ public abstract class MidnightConfig {
             fillList();
             reload = true;
         }
+
         public void fillList() {
             for (EntryInfo info : entries) {
                 if (info.id.equals(modid) && (info.tab == null || info.tab == tabManager.getCurrentTab())) {
@@ -325,7 +366,7 @@ public abstract class MidnightConfig {
                         info.index = 0;
                         list.clear();
                         fillList();
-                    }), true).texture(Identifier.of("midnightlib","icon/reset"), 12, 12).dimension(40, 20).build();
+                    }), true).texture(Identifier.of("midnightlib", "icon/reset"), 12, 12).dimension(40, 20).build();
                     resetButton.setPosition(width - 205, 0);
 
                     if (info.widget instanceof Map.Entry) {
@@ -371,7 +412,8 @@ public abstract class MidnightConfig {
                             })).dimensions(width - 185, 0, 20, 20).build();
                             try {
                                 colorButton.setMessage(Text.literal("⬛").setStyle(Style.EMPTY.withColor(Color.decode(info.tempValue).getRGB())));
-                            } catch (Exception ignored) {}
+                            } catch (Exception ignored) {
+                            }
                             info.colorButton = colorButton;
                             colorButton.active = false;
                             this.list.addButton(List.of(widget, resetButton, colorButton), name, info);
@@ -384,9 +426,10 @@ public abstract class MidnightConfig {
                 updateResetButtons();
             }
         }
+
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            super.render(context,mouseX,mouseY,delta);
+            super.render(context, mouseX, mouseY, delta);
             this.list.render(context, mouseX, mouseY, delta);
 
             if (tabs.size() < 2)
@@ -394,14 +437,19 @@ public abstract class MidnightConfig {
             list.renderHeaderSeperator = tabs.size() < 2;
         }
     }
+
     @Environment(EnvType.CLIENT)
     public static class MidnightConfigListWidget extends ElementListWidget<ButtonEntry> {
         boolean renderHeaderSeperator = true;
+
         public MidnightConfigListWidget(MinecraftClient client, int width, int height, int y, int itemHeight) {
             super(client, width, height, y, itemHeight);
         }
+
         @Override
-        public int getScrollbarX() { return this.width -7; }
+        public int getScrollbarX() {
+            return this.width - 7;
+        }
 
         @Override
         protected void drawHeaderAndFooterSeparators(DrawContext context) {
@@ -414,10 +462,17 @@ public abstract class MidnightConfig {
         public void addButton(List<ClickableWidget> buttons, Text text, EntryInfo info) {
             this.addEntry(new ButtonEntry(buttons, text, info));
         }
-        public void clear() { this.clearEntries(); }
+
+        public void clear() {
+            this.clearEntries();
+        }
+
         @Override
-        public int getRowWidth() { return 10000; }
+        public int getRowWidth() {
+            return 10000;
+        }
     }
+
     public static class ButtonEntry extends ElementListWidget.Entry<ButtonEntry> {
         private static final TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
         public final List<ClickableWidget> buttons;
@@ -427,26 +482,40 @@ public abstract class MidnightConfig {
         public static final Map<ClickableWidget, Text> buttonsWithText = new HashMap<>();
 
         public ButtonEntry(List<ClickableWidget> buttons, Text text, EntryInfo info) {
-            if (!buttons.isEmpty()) buttonsWithText.put(buttons.getFirst(),text);
+            if (!buttons.isEmpty()) buttonsWithText.put(buttons.getFirst(), text);
             this.buttons = buttons;
             this.text = text;
             this.info = info;
             if (info != null) this.centered = info.centered;
         }
-        public void render(DrawContext context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-            buttons.forEach(b -> { b.setY(y); b.render(context, mouseX, mouseY, tickDelta); });
+
+        @Override
+        public void render(DrawContext context, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+            buttons.forEach(b -> {
+                b.setY(this.getY());
+                b.render(context, mouseX, mouseY, tickDelta);
+            });
             if (text != null && (!text.getString().contains("spacer") || !buttons.isEmpty())) {
-                int wrappedY = y;
-                for(Iterator<OrderedText> textIterator = textRenderer.wrapLines(text, (buttons.size() > 1 ? buttons.get(1).getX()-24 : MinecraftClient.getInstance().getWindow().getScaledWidth() - 24)).iterator(); textIterator.hasNext(); wrappedY += 9) {
+                int wrappedY = this.getY();
+                for (Iterator<OrderedText> textIterator = textRenderer.wrapLines(text, (buttons.size() > 1 ? buttons.get(1).getX() - 24 : MinecraftClient.getInstance().getWindow().getScaledWidth() - 24)).iterator(); textIterator.hasNext(); wrappedY += 9) {
                     context.drawTextWithShadow(textRenderer, textIterator.next(), (centered) ? (MinecraftClient.getInstance().getWindow().getScaledWidth() / 2 - (textRenderer.getWidth(text) / 2)) : 12, wrappedY + 5, 0xFFFFFF);
                 }
             }
         }
-        public List<? extends Element> children() {return Lists.newArrayList(buttons);}
-        public List<? extends Selectable> selectableChildren() {return Lists.newArrayList(buttons);}
+
+        public List<? extends Element> children() {
+            return Lists.newArrayList(buttons);
+        }
+
+        public List<? extends Selectable> selectableChildren() {
+            return Lists.newArrayList(buttons);
+        }
     }
+
     public static class MidnightSliderWidget extends SliderWidget {
-        private final EntryInfo info; private final Entry e;
+        private final EntryInfo info;
+        private final Entry e;
+
         public MidnightSliderWidget(int x, int y, int width, int height, Text text, double value, EntryInfo info) {
             super(x, y, width, height, text, value);
             this.e = info.field.getAnnotation(Entry.class);
@@ -460,32 +529,64 @@ public abstract class MidnightConfig {
 
         @Override
         protected void applyValue() {
-            if (info.field.getType() == int.class) info.value = ((Number) (e.min() + value * (e.max() - e.min()))).intValue();
-            else if (info.field.getType() == double.class) info.value = Math.round((e.min() + value * (e.max() - e.min())) * (double) e.precision()) / (double) e.precision();
-            else if (info.field.getType() == float.class) info.value = Math.round((e.min() + value * (e.max() - e.min())) * (float) e.precision()) / (float) e.precision();
+            if (info.field.getType() == int.class)
+                info.value = ((Number) (e.min() + value * (e.max() - e.min()))).intValue();
+            else if (info.field.getType() == double.class)
+                info.value = Math.round((e.min() + value * (e.max() - e.min())) * (double) e.precision()) / (double) e.precision();
+            else if (info.field.getType() == float.class)
+                info.value = Math.round((e.min() + value * (e.max() - e.min())) * (float) e.precision()) / (float) e.precision();
             info.tempValue = String.valueOf(info.value);
         }
     }
-    @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD) public @interface Entry {
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    public @interface Entry {
         int width() default 100;
+
         double min() default Double.MIN_NORMAL;
+
         double max() default Double.MAX_VALUE;
+
         String name() default "";
+
         boolean isColor() default false;
+
         boolean isSlider() default false;
+
         int precision() default 100;
+
         String category() default "default";
     }
-    @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD) public @interface Client {}
-    @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD) public @interface Server {}
-    @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD) public @interface Hidden {}
-    @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD) public @interface Comment {
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    public @interface Client {
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    public @interface Server {
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    public @interface Hidden {
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    public @interface Comment {
         boolean centered() default false;
+
         String category() default "default";
     }
 
     public static class HiddenAnnotationExclusionStrategy implements ExclusionStrategy {
-        public boolean shouldSkipClass(Class<?> clazz) { return false; }
+        public boolean shouldSkipClass(Class<?> clazz) {
+            return false;
+        }
+
         public boolean shouldSkipField(FieldAttributes fieldAttributes) {
             return fieldAttributes.getAnnotation(Entry.class) == null;
         }

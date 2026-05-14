@@ -31,14 +31,14 @@ public class InGameOverlayRendererMixin {
         if (player != null) {
             if (minecraftClient.options.hudHidden || player.isCreative()) ci.cancel();
             else if (player.hasStatusEffect(FIRE_RESISTANCE)) {
-                if (ModConfig.partialHide.equals(ModConfig.PartialHide.NONE)) {
+                if (WhyAmIOnFire.manager.getConfig().partialHide.equals(ModConfig.PartialHide.NONE)) {
                     ci.cancel();
                     return;
                 }
                 int duration = player.getStatusEffect(FIRE_RESISTANCE).getDuration();
                 boolean holdingMilk = player.isHolding(WhyAmIOnFire::itemClearsEffects);
                 if (duration <= 200 /*10 seconds*/ || holdingMilk) {
-                    transparent = ModConfig.partialHide.equals(ModConfig.PartialHide.TRANSPARENT);
+                    transparent = WhyAmIOnFire.manager.getConfig().partialHide.equals(ModConfig.PartialHide.TRANSPARENT);
                     if (!transparent && duration % 20 < 10) ci.cancel();
                 } else {
                     ci.cancel();

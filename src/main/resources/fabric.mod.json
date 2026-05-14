@@ -25,12 +25,13 @@
     "main": [
       "net.ellivers.whyamionfire.WhyAmIOnFire"
     ],
-    "modmenu": [
-      "net.ellivers.whyamionfire.config.ModMenuEntry"
+    "ukulib": [
+      "net.ellivers.whyamionfire.config.UkulibIntegration"
     ]
   },
   "depends": {
     "fabricloader": ">=0.14.22",
-    "minecraft": ">=1.21.9-"
+    "minecraft": ">=1.21.9-",
+    "ukulib": "^1.10.1"
   }
 }

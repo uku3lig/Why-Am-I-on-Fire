@@ -1,14 +1,13 @@
 package net.ellivers.whyamionfire.mixin;
 
 import net.ellivers.whyamionfire.WhyAmIOnFire;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.util.math.Box;
-import net.minecraft.world.World;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -16,18 +15,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import static net.minecraft.entity.effect.StatusEffects.FIRE_RESISTANCE;
+import static net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE;
 
 @Mixin(Entity.class)
 public abstract class EntityMixin {
-    @Shadow private World world;
+    @Shadow private Level level;
 
-    @Shadow public abstract Box getBoundingBox();
+    @Shadow public abstract AABB getBoundingBox();
 
     @Shadow
-    public abstract void extinguish();
+    public abstract void clearFire();
 
-    @Inject(method = "setFireTicks", at = @At("TAIL"))
+    @Inject(method = "setRemainingFireTicks", at = @At("TAIL"))
     private void setFireTicks(int ticks, CallbackInfo ci) {
         if (ticks > 0) extinguishIfResistantToFire();
     }
@@ -40,20 +39,20 @@ public abstract class EntityMixin {
     @Unique
     public void extinguishIfResistantToFire() {
         if (WhyAmIOnFire.manager.getConfig().extinguishMobs && ((Entity) (Object) this) instanceof LivingEntity) {
-            if (((Entity) (Object) this) instanceof PlayerEntity && ((PlayerEntity) (Object) this).isCreative()) {
-                this.extinguish();
+            if (((Entity) (Object) this) instanceof Player && ((Player) (Object) this).isCreative()) {
+                this.clearFire();
                 return;
             }
 
             boolean hasFireResistance = false;
             int remainingDuration = 0;
-            if (((LivingEntity) (Object) this).hasStatusEffect(FIRE_RESISTANCE)) {
-                remainingDuration = ((LivingEntity) (Object) this).getStatusEffect(FIRE_RESISTANCE).getDuration();
+            if (((LivingEntity) (Object) this).hasEffect(FIRE_RESISTANCE)) {
+                remainingDuration = ((LivingEntity) (Object) this).getEffect(FIRE_RESISTANCE).getDuration();
                 hasFireResistance = true;
             }
 
-            if (!(((Entity) (Object) this) instanceof PlayerEntity) && hasFireResistance) {
-                this.extinguish();
+            if (!(((Entity) (Object) this) instanceof Player) && hasFireResistance) {
+                this.clearFire();
                 return;
             }
 
@@ -63,14 +62,14 @@ public abstract class EntityMixin {
             * they are holding a bucket of milk (which can remove the fire resistance),
             * then don't extinguish the fire, as a warning.
              */
-            if (((Entity) (Object) this).getFireTicks() > 0 && hasFireResistance
-                    && !(this.world.getStatesInBoxIfLoaded(this.getBoundingBox().contract(0.001D)).anyMatch((blockState)
-                                    -> blockState.isIn(BlockTags.FIRE) || blockState.isOf(Blocks.LAVA))
+            if (((Entity) (Object) this).getRemainingFireTicks() > 0 && hasFireResistance
+                    && !(this.level.getBlockStatesIfLoaded(this.getBoundingBox().deflate(0.001D)).anyMatch((blockState)
+                                    -> blockState.is(BlockTags.FIRE) || blockState.is(Blocks.LAVA))
                                     && (remainingDuration <= 200 || ((LivingEntity) (Object) this).isHolding(WhyAmIOnFire::itemClearsEffects))
                         )
             )
             {
-                this.extinguish();
+                this.clearFire();
             }
 
         }

@@ -25,7 +25,7 @@ public class InGameOverlayRendererMixin {
     private static boolean transparent;
 
     @Inject(method = "renderFire", cancellable = true, at = @At("HEAD"))
-    private static void renderFireOverlay(PoseStack matrices, MultiBufferSource vertexConsumers, TextureAtlasSprite sprite, CallbackInfo ci) {
+    private static void renderFireOverlay(PoseStack poseStack, MultiBufferSource bufferSource, TextureAtlasSprite sprite, CallbackInfo ci) {
         transparent = false;
         Minecraft minecraftClient = Minecraft.getInstance();
         LocalPlayer player = minecraftClient.player;
@@ -49,7 +49,7 @@ public class InGameOverlayRendererMixin {
     }
 
     @Redirect(method = "renderFire", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexConsumer;setColor(FFFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;"))
-    private static VertexConsumer makeTransparent(VertexConsumer instance, float red, float green, float blue, float alpha) {
-        return instance.setColor(red, green, blue, transparent ? 0.4F : alpha);
+    private static VertexConsumer makeTransparent(VertexConsumer instance, float r, float g, float b, float a) {
+        return instance.setColor(r, g, b, transparent ? 0.4F : a);
     }
 }

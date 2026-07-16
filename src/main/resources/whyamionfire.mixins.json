@@ -7,7 +7,7 @@
     "EntityMixin"
   ],
   "client": [
-    "client.InGameOverlayRendererMixin"
+    "client.ScreenEffectRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
